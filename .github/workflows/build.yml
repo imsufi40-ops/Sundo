@@ -9,8 +9,16 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
-      - run: gradle assembleDebug --no-daemon
+      - name: Unzip and find project
+        run: |
+          if [ ! -f settings.gradle ]; then
+            for z in *.zip; do [ -f "$z" ] && unzip -o -q "$z"; done
+          fi
+          f=$(find . -name settings.gradle | head -n 1)
+          if [ -z "$f" ]; then echo "::error::Upload Sindo.zip to the repository"; ls -R; exit 1; fi
+          echo "DIR=$(dirname "$f")" >> "$GITHUB_ENV"
+      - run: gradle -p "$DIR" assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: Sindo-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: '**/app-debug.apk'
